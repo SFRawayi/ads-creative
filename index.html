@@ -65,7 +65,7 @@ main{padding:18px max(4vw,16px) 60px;max-width:1300px;margin:0 auto}
 {
 /* Paste your Google Apps Script web app URL here to share the list with the team
    and to pull images from any link (including pin.it short links). Leave empty to save in this browser only. */
-const SHEET_URL = "https://script.google.com/macros/s/AKfycbz3IymVIfz1nIFBJg82gePoRLDRtbp_zu7lAAom6RUFmAE9aeauc7KU3ujuhWzM5BuQzQ/exec";
+const SHEET_URL = "";
 
 const LS = "rawayi_future_work_v1";
 const $ = s => document.querySelector(s);
@@ -74,7 +74,17 @@ const safe = u => /^https:\/\//i.test(u||"") ? u : "";
 let items = [], tab = "todo";
 
 function toast(t){ const e=$("#toast"); e.textContent=t; e.classList.add("show"); clearTimeout(e._t); e._t=setTimeout(()=>e.classList.remove("show"),2600); }
-const saveLocal = () => { try{ localStorage.setItem(LS, JSON.stringify(items)); }catch(_){} };
+let storageOK = true;
+const saveLocal = () => { try{ localStorage.setItem(LS, JSON.stringify(items)); if(localStorage.getItem(LS)===null) throw 0; }catch(_){ storageOK=false; warn(); } };
+function warn(){
+  if(SHEET_URL || document.getElementById("warn")) return;
+  const d=document.createElement("div"); d.id="warn";
+  d.style.cssText="background:#fff3cd;color:#5c4400;padding:10px max(4vw,16px);font-size:13.5px;border-bottom:1px solid #f0dcae";
+  d.textContent="This view can't keep saved data, so items will disappear on refresh. Open the app from its GitHub Pages link (https://…github.io/…) in Chrome, not from a downloaded file or a preview.";
+  document.body.insertBefore(d, document.querySelector("main"));
+}
+(function(){ try{ const k="__rw_test"; localStorage.setItem(k,"1"); if(localStorage.getItem(k)!=="1") throw 0; localStorage.removeItem(k); }catch(_){ storageOK=false; } })();
+if(location.protocol==="file:") storageOK=false;
 const loadLocal = () => { try{ return JSON.parse(localStorage.getItem(LS)||"[]"); }catch(_){ return []; } };
 
 async function api(action, body={}){
@@ -177,7 +187,7 @@ async function load(){
   try{ items = (await api("list")).items; }catch(_){ toast("Couldn't reach the Google Sheet"); }
   render();
 }
-render(); load();
+render(); load(); if(!storageOK) warn();
 if(SHEET_URL) setInterval(()=>{ const a=document.activeElement; if(!(a&&a.dataset&&a.dataset.note)) load(); }, 60000);
 }
 </script>
